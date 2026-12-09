@@ -6,6 +6,18 @@ alerts, plus a Markdown incident report.
 
 It is pure Python 3.10+ standard library: no installs, no external services.
 
+![Watchtower dashboard](docs/dashboard.png)
+
+**What this project demonstrates:** log analysis across Linux, web, firewall and Windows sources, detection
+engineering (threshold, distinct-count, correlation and IOC rules), MITRE ATT&CK mapping, alert triage and tuning
+against false positives, incident reporting, and secure handling of attacker-controlled data.
+
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | pipeline, normalized event schema, detection engine, database, JSON API, CLI reference |
+| [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) | L1 triage playbook for every detection: validate, scope, decide, contain |
+| [docs/sample-incident-report.md](docs/sample-incident-report.md) | the incident report Watchtower generates for the demo attack |
+
 ```
  auth.log ─┐                                       ┌─> SQLite ─> Dashboard (triage: new / investigating / closed)
 access.log ─┼─> parsers ─> normalized ─> detection ─┤
@@ -91,6 +103,7 @@ Rules live in [`watchtower/rules.json`](watchtower/rules.json). A rule's kind fo
 - `after` + `join` + `within`: correlation. Fires only if rule `after` already fired for the same `join` value.
 - `ioc`: the named field must be in `intel/bad_ips.txt`.
 - `suppress`: seconds before the same rule can fire again for the same entity (default 300).
+- `entity`: which field names the alert's entity (default `src_ip`), for example `user` or `host`.
 
 ## The demo attack story
 
@@ -148,4 +161,9 @@ watchtower/
   __main__.py     CLI
 intel/bad_ips.txt threat-intel blocklist
 tests/            unittest suite
+docs/             architecture, triage playbooks, sample report
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
