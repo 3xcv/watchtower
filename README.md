@@ -1,0 +1,151 @@
+# Watchtower: a lightweight SIEM for log-based threat detection
+
+Watchtower ingests logs from Linux servers, web servers, firewalls and Windows hosts, normalizes them into one
+event format, runs detection rules mapped to **MITRE ATT&CK**, and gives a SOC analyst a dashboard to triage the
+alerts, plus a Markdown incident report.
+
+It is pure Python 3.10+ standard library: no installs, no external services.
+
+```
+ auth.log ─┐                                       ┌─> SQLite ─> Dashboard (triage: new / investigating / closed)
+access.log ─┼─> parsers ─> normalized ─> detection ─┤
+   ufw.log ─┤   (auto-     events       engine     └─> Markdown incident report
+4624/4625… ─┘   detect)    sorted by    17 JSON rules + threat-intel IOC list
+ (JSON)                    time
+```
+
+## Quick start
+
+```bash
+python -m watchtower demo
+```
+
+This generates 3 hours of realistic logs (~1,350 events) with an attack story hidden in normal traffic, runs the
+detections, prints the alert queue, writes `reports/incident-report.md`, and opens the dashboard at
+http://127.0.0.1:8800.
+
+Run it on your own logs:
+
+```bash
+python -m watchtower ingest /var/log/auth.log /var/log/nginx/access.log /var/log/ufw.log
+python -m watchtower alerts      # alert queue in the terminal
+python -m watchtower report      # reports/incident-report.md
+python -m watchtower serve       # dashboard
+```
+
+Windows Security events are read as JSON lines. To export them from a Windows machine (run as Administrator):
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625,4688,4720,4732,1102} -MaxEvents 5000 |
+  ForEach-Object { $x = [xml]$_.ToXml(); $d = @{ EventID = $_.Id; TimeCreated = $_.TimeCreated.ToUniversalTime().ToString('o'); Computer = $_.MachineName }
+    $x.Event.EventData.Data | ForEach-Object { $d[$_.Name] = $_.'#text' }; $d | ConvertTo-Json -Compress } |
+  Set-Content -Encoding utf8 windows_security.jsonl
+```
+
+## Supported log sources
+
+| Source | Format | Events extracted |
+|---|---|---|
+| Linux auth | syslog `auth.log` / `secure` | SSH failed / accepted logins, sudo commands |
+| Web server | Apache / Nginx combined log | requests (URL is URL-decoded before detection), status, User-Agent |
+| Firewall | UFW kernel log | blocked / allowed connections, destination port |
+| Windows | Security log as JSON lines | 4624, 4625, 4688, 4720, 4732, 1102 |
+
+## Detection coverage
+
+| ID | Detection | Type | ATT&CK | Tactic | Severity |
+|---|---|---|---|---|---|
+| WT-001 | SSH brute force (8 fails / 60 s per IP) | threshold | T1110.001 | Credential Access | high |
+| WT-002 | Password spraying (6 users / 5 min per IP, SSH + Windows) | distinct count | T1110.003 | Credential Access | high |
+| WT-003 | Successful SSH login after brute force | correlation | T1078 | Initial Access | critical |
+| WT-004 | Direct root SSH login | match | T1078.003 | Privilege Escalation | medium |
+| WT-005 | Interactive root shell via sudo | match | T1548.003 | Privilege Escalation | medium |
+| WT-006 | SQL injection attempt | regex | T1190 | Initial Access | high |
+| WT-007 | Cross-site scripting attempt | regex | T1190 | Initial Access | medium |
+| WT-008 | Path traversal attempt | regex | T1190 | Initial Access | high |
+| WT-009 | Web vulnerability scanner User-Agent | regex | T1595.002 | Reconnaissance | low |
+| WT-010 | Web content discovery (20 × 404 / 60 s) | threshold | T1595.003 | Reconnaissance | medium |
+| WT-011 | Port scan (10 ports / 60 s) | distinct count | T1046 | Discovery | medium |
+| WT-012 | Windows logon brute force (10 × 4625 / 2 min) | threshold | T1110.001 | Credential Access | high |
+| WT-013 | Local user account created (4720) | match | T1136.001 | Persistence | medium |
+| WT-014 | Account added to admin group (4732) | regex | T1098 | Persistence | high |
+| WT-015 | Encoded / hidden PowerShell (4688) | regex | T1059.001 | Execution | high |
+| WT-016 | Security event log cleared (1102) | match | T1070.001 | Defense Evasion | critical |
+| WT-017 | Traffic from known malicious IP | IOC lookup | T1071 | Command and Control | high |
+
+Every rule is suppressed for 5 minutes per entity (IP, user or host) after it fires, so one attack produces one
+alert instead of hundreds. This is the alert-fatigue problem real SOCs tune for.
+
+## Writing a rule
+
+Rules live in [`watchtower/rules.json`](watchtower/rules.json). A rule's kind follows from its keys:
+
+```json
+{"id": "WT-011", "title": "Port scan", "severity": "medium", "mitre": "T1046", "tactic": "Discovery",
+ "match": {"event": "fw_block"},
+ "group_by": "src_ip", "threshold": {"count": 10, "window": 60, "distinct": "dst_port"}}
+```
+
+- `match`: field equals a value, is one of a list, or (key ending in `~`) matches a case-insensitive regex.
+- `threshold`: `count` events (or `distinct` values of a field) sharing `group_by` within `window` seconds.
+- `after` + `join` + `within`: correlation. Fires only if rule `after` already fired for the same `join` value.
+- `ioc`: the named field must be in `intel/bad_ips.txt`.
+- `suppress`: seconds before the same rule can fire again for the same entity (default 300).
+
+## The demo attack story
+
+| Time | Actor | What happens | Caught by |
+|---|---|---|---|
+| +30 min | 203.0.113.45 | Port scan of 20 ports | WT-011 |
+| +40 min | 203.0.113.45 | gobuster directory brute force | WT-009, WT-010 |
+| +50 min | 203.0.113.45 | sqlmap SQL injection, XSS, `../../etc/passwd` | WT-006, WT-007, WT-008 |
+| +67 min | 203.0.113.45 | SSH brute force, logs in as `deploy`, `sudo /bin/bash` | WT-001, WT-003, WT-005 |
+| +83 min | 198.51.100.23 | Password spray against the domain controller | WT-002 |
+| +93 min | 198.51.100.77 | Brute force against `administrator` | WT-012 |
+| +108 min | WS07 (insider) | Creates `svc_backup2`, adds it to Administrators, runs encoded PowerShell, clears the Security log | WT-013, WT-014, WT-015, WT-016 |
+| +117 min | 192.0.2.66 | Known-bad IP browses the site | WT-017 |
+| +120 min | 10.0.0.99 | Direct root SSH login | WT-004 |
+
+All attacker IPs come from the RFC 5737 documentation ranges.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests check the parsers, that **every rule fires exactly once** on the attack story, that **normal activity
+produces zero alerts** (no false positives over ~1,300 benign events), that thresholds expire, that correlation
+needs its prior alert, and that the API validates input.
+
+## Security notes
+
+- The dashboard binds to `127.0.0.1` only and has no login: it is a single-analyst local tool.
+- Log lines are attacker-controlled, so the dashboard writes all data with `textContent`, never `innerHTML`, and
+  sends a Content-Security-Policy. Without this, an XSS payload in a request URL would execute in the analyst's
+  browser.
+- The API accepts only `application/json` POSTs, which a cross-site HTML form cannot send.
+- All SQL is parameterized. Malformed log lines are skipped, not fatal.
+
+## Limitations and next steps
+
+- Batch ingest: logs are loaded into memory and re-ingesting replaces stored alerts and triage notes. Next: a
+  `watch` mode that tails files and keeps alerts across runs.
+- Syslog lines carry no year or time zone; Watchtower assumes the current year and UTC.
+- Next: Sigma rule import, GeoIP / AbuseIPDB enrichment, impossible-travel detection, email/Slack alerting.
+
+## Project layout
+
+```
+watchtower/
+  parsers.py      log formats -> normalized events
+  engine.py       detection engine (match, threshold, distinct, correlation, IOC, suppression)
+  rules.json      detection rules
+  store.py        SQLite storage and summary stats
+  server.py       dashboard + JSON API
+  dashboard.html  analyst UI
+  samples.py      demo log generator
+  __main__.py     CLI
+intel/bad_ips.txt threat-intel blocklist
+tests/            unittest suite
+```

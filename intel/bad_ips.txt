@@ -1,0 +1,4 @@
+# Threat-intel blocklist: one IP per line, '#' starts a comment.
+# Replace or extend with a real feed (e.g. abuse.ch, AbuseIPDB export).
+192.0.2.66      # demo: known C2 / scanner
+192.0.2.99      # demo

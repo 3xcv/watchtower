@@ -1,0 +1,70 @@
+[
+  {"id": "WT-001", "title": "SSH brute force", "severity": "high", "mitre": "T1110.001", "tactic": "Credential Access",
+   "description": "Many failed SSH passwords from one source in a short time.",
+   "match": {"event": "ssh_failed"}, "group_by": "src_ip", "threshold": {"count": 8, "window": 60}},
+
+  {"id": "WT-002", "title": "Password spraying", "severity": "high", "mitre": "T1110.003", "tactic": "Credential Access",
+   "description": "One source failing logons against many different accounts.",
+   "match": {"event": ["ssh_failed", "logon_failed"]}, "group_by": "src_ip",
+   "threshold": {"count": 6, "window": 300, "distinct": "user"}},
+
+  {"id": "WT-003", "title": "Successful SSH login after brute force", "severity": "critical", "mitre": "T1078", "tactic": "Initial Access",
+   "description": "A source that was brute forcing SSH has now logged in: likely compromised account.",
+   "match": {"event": "ssh_success"}, "after": "WT-001", "join": "src_ip", "within": 3600},
+
+  {"id": "WT-004", "title": "Direct root SSH login", "severity": "medium", "mitre": "T1078.003", "tactic": "Privilege Escalation",
+   "description": "root logged in over SSH. Root login should be disabled; admins should use sudo.",
+   "match": {"event": "ssh_success", "user": "root"}},
+
+  {"id": "WT-005", "title": "Interactive root shell via sudo", "severity": "medium", "mitre": "T1548.003", "tactic": "Privilege Escalation",
+   "description": "sudo used to spawn a shell or su, instead of a specific command.",
+   "match": {"event": "sudo", "cmd~": "(^|/)(ba|z|da|k)?sh(\\s|$)|(^|/)su(\\s|$)"}, "entity": "user"},
+
+  {"id": "WT-006", "title": "SQL injection attempt", "severity": "high", "mitre": "T1190", "tactic": "Initial Access",
+   "description": "SQL injection syntax in a requested URL.",
+   "match": {"event": "http_request", "url~": "('|\\b)\\s*(or|and)\\s+'?\\d+'?\\s*=\\s*'?\\d|union(\\s|/\\*.*\\*/)+select|sleep\\(\\d+\\)|information_schema|;\\s*drop\\s+table"}},
+
+  {"id": "WT-007", "title": "Cross-site scripting attempt", "severity": "medium", "mitre": "T1190", "tactic": "Initial Access",
+   "description": "Script injection payload in a requested URL.",
+   "match": {"event": "http_request", "url~": "<\\s*script|javascript:|onerror\\s*=|onload\\s*=|<\\s*svg"}},
+
+  {"id": "WT-008", "title": "Path traversal attempt", "severity": "high", "mitre": "T1190", "tactic": "Initial Access",
+   "description": "Directory traversal or sensitive file path in a requested URL.",
+   "match": {"event": "http_request", "url~": "\\.\\./|\\.\\.\\\\|/etc/passwd|/etc/shadow|win\\.ini|boot\\.ini"}},
+
+  {"id": "WT-009", "title": "Web vulnerability scanner", "severity": "low", "mitre": "T1595.002", "tactic": "Reconnaissance",
+   "description": "User-Agent of a known attack tool.",
+   "match": {"event": "http_request", "ua~": "sqlmap|nikto|nmap|gobuster|dirbuster|wpscan|masscan|zgrab|nuclei|ffuf|hydra"}, "suppress": 3600},
+
+  {"id": "WT-010", "title": "Web content discovery (404 flood)", "severity": "medium", "mitre": "T1595.003", "tactic": "Reconnaissance",
+   "description": "Many 404 responses for one source: directory or file brute forcing.",
+   "match": {"event": "http_request", "status": 404}, "group_by": "src_ip", "threshold": {"count": 20, "window": 60}},
+
+  {"id": "WT-011", "title": "Port scan", "severity": "medium", "mitre": "T1046", "tactic": "Discovery",
+   "description": "One source hit many different ports that the firewall blocked.",
+   "match": {"event": "fw_block"}, "group_by": "src_ip", "threshold": {"count": 10, "window": 60, "distinct": "dst_port"}},
+
+  {"id": "WT-012", "title": "Windows logon brute force", "severity": "high", "mitre": "T1110.001", "tactic": "Credential Access",
+   "description": "Many failed Windows logons (4625) from one source.",
+   "match": {"event": "logon_failed"}, "group_by": "src_ip", "threshold": {"count": 10, "window": 120}},
+
+  {"id": "WT-013", "title": "Local user account created", "severity": "medium", "mitre": "T1136.001", "tactic": "Persistence",
+   "description": "A new account was created (4720). Confirm it matches a change ticket.",
+   "match": {"event": "user_created"}, "entity": "user"},
+
+  {"id": "WT-014", "title": "Account added to admin group", "severity": "high", "mitre": "T1098", "tactic": "Persistence",
+   "description": "A user was added to a privileged group (4732).",
+   "match": {"event": "group_member_added", "group~": "admin|domain admins|enterprise admins|backup operators"}, "entity": "user"},
+
+  {"id": "WT-015", "title": "Encoded or hidden PowerShell", "severity": "high", "mitre": "T1059.001", "tactic": "Execution",
+   "description": "PowerShell started with an encoded command, hidden window or download cradle.",
+   "match": {"event": "process_create", "cmd~": "powershell.*(\\s-e(nc|ncodedcommand)?\\s|-w(indowstyle)?\\s+hidden|downloadstring|iex\\s*\\(|invoke-expression)"}, "entity": "host"},
+
+  {"id": "WT-016", "title": "Security event log cleared", "severity": "critical", "mitre": "T1070.001", "tactic": "Defense Evasion",
+   "description": "The Security log was cleared (1102): a common step to hide an intrusion.",
+   "match": {"event": "log_cleared"}, "entity": "host"},
+
+  {"id": "WT-017", "title": "Traffic from known malicious IP", "severity": "high", "mitre": "T1071", "tactic": "Command and Control",
+   "description": "Source IP is on the threat-intel blocklist (intel/bad_ips.txt).",
+   "ioc": "src_ip", "suppress": 3600}
+]

@@ -1,0 +1,4 @@
+__pycache__/
+*.db
+sample_logs/
+reports/

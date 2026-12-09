@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watchtower SOC</title>
+<style>
+  :root {
+    --bg: #0f1214; --panel: #161a1d; --line: #262b30; --text: #d9dde1; --muted: #8a939b;
+    --critical: #e5484d; --high: #f76b15; --medium: #e2b93b; --low: #5b9bd5; --ok: #3fb37f;
+    font: 14px/1.45 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  header span { color: var(--muted); }
+  main { padding: 20px 24px; display: grid; gap: 20px; max-width: 1400px; margin: 0 auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+  .tile b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .tile small { color: var(--muted); }
+  .tile.critical { border-left: 3px solid var(--critical); } .tile.high { border-left: 3px solid var(--high); }
+  .tile.medium { border-left: 3px solid var(--medium); } .tile.low { border-left: 3px solid var(--low); }
+  .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; }
+  @media (max-width: 1000px) { .row { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; color: var(--muted); }
+  .bars div { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin-bottom: 8px; font-size: 13px; }
+  .bars i { grid-column: 1 / -1; height: 6px; background: var(--low); border-radius: 3px; }
+  .timeline { display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--line); }
+  .timeline i { flex: 1; background: var(--high); border-radius: 2px 2px 0 0; min-height: 2px; }
+  .timeline-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  select, textarea, button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; font: inherit; }
+  button { cursor: pointer; } button:hover, button:focus-visible { border-color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); }
+  tbody tr { cursor: pointer; } tbody tr:hover, tbody tr:focus { background: #1d2226; outline: none; }
+  .sev { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; color: #111; }
+  .sev.critical { background: var(--critical); color: #fff; } .sev.high { background: var(--high); }
+  .sev.medium { background: var(--medium); } .sev.low { background: var(--low); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--muted); }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; width: min(900px, 94vw); padding: 20px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 4px; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 10px; overflow-x: auto; font-size: 12px; max-height: 260px; }
+  .actions { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
+  .actions textarea { flex: 1; min-height: 60px; }
+  a { color: var(--low); }
+</style>
+</head>
+<body>
+<header><h1>Watchtower</h1><span id="range"></span></header>
+<main>
+  <div class="tiles" id="tiles"></div>
+  <div class="row">
+    <section><h2>Alerts per hour (UTC)</h2><div class="timeline" id="timeline"></div><div class="timeline-labels" id="timeline-labels"></div></section>
+    <section><h2>ATT&amp;CK tactics</h2><div class="bars" id="tactics"></div></section>
+    <section><h2>Top entities</h2><div class="bars" id="entities"></div></section>
+  </div>
+  <section>
+    <h2>Alert queue</h2>
+    <div class="filters">
+      <label>Severity <select id="f-sev"><option value="">all</option><option>critical</option><option>high</option><option>medium</option><option>low</option></select></label>
+      <label>Status <select id="f-status"><option value="">all</option><option>new</option><option>investigating</option><option>closed</option><option value="false_positive">false positive</option></select></label>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Time (UTC)</th><th>Severity</th><th>Alert</th><th>ATT&amp;CK</th><th>Entity</th><th>Host</th><th>Status</th></tr></thead>
+      <tbody id="alerts"></tbody>
+    </table>
+  </section>
+</main>
+<dialog id="detail" aria-labelledby="d-title">
+  <h3 id="d-title"></h3>
+  <p class="muted" id="d-meta"></p>
+  <p id="d-desc"></p>
+  <h2>Evidence (latest matching log lines)</h2>
+  <pre class="mono" id="d-evidence"></pre>
+  <div class="actions">
+    <textarea id="d-note" placeholder="Analyst notes" aria-label="Analyst notes"></textarea>
+    <select id="d-status" aria-label="Status"><option>new</option><option>investigating</option><option>closed</option><option value="false_positive">false positive</option></select>
+    <button id="d-save">Save</button><button id="d-close">Close</button>
+  </div>
+</dialog>
+<script>
+// All server data goes into the page through textContent, never innerHTML: log lines are attacker-controlled.
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const fmt = ts => new Date(ts * 1000).toISOString().replace('T', ' ').slice(0, 19);
+const SEV = ['critical', 'high', 'medium', 'low'];
+let current = null;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+  return r.json();
+}
+
+function bars(target, rows) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  $(target).replaceChildren(...rows.map(([k, n]) =>
+    el('div', {}, el('span', { textContent: k }), el('b', { textContent: n }), el('i', { style: `width:${n / max * 100}%` }))));
+}
+
+async function loadSummary() {
+  const s = await api('/api/summary');
+  $('range').textContent = s.range[0] ? `${fmt(s.range[0])} to ${fmt(s.range[1])} UTC` : 'no data ingested';
+  $('tiles').replaceChildren(
+    el('div', { className: 'tile' }, el('b', { textContent: s.events.toLocaleString() }), el('small', { textContent: 'events analysed' })),
+    el('div', { className: 'tile' }, el('b', { textContent: s.by_status.new || 0 }), el('small', { textContent: 'open (new) alerts' })),
+    ...SEV.map(k => el('div', { className: 'tile ' + k }, el('b', { textContent: s.by_severity[k] || 0 }), el('small', { textContent: k }))));
+  const max = Math.max(1, ...s.timeline.map(t => t[1]));
+  $('timeline').replaceChildren(...s.timeline.map(([h, n]) =>
+    el('i', { style: `height:${n / max * 100}%`, title: `${fmt(h).slice(11, 16)}: ${n} alerts` })));
+  const tl = s.timeline;
+  $('timeline-labels').replaceChildren(el('span', { textContent: tl.length ? fmt(tl[0][0]).slice(11, 16) : '' }),
+                                       el('span', { textContent: tl.length ? fmt(tl[tl.length - 1][0]).slice(11, 16) : '' }));
+  bars('tactics', s.by_tactic);
+  bars('entities', s.top_entities);
+}
+
+async function loadAlerts() {
+  const q = new URLSearchParams({ severity: $('f-sev').value, status: $('f-status').value });
+  const rows = await api('/api/alerts?' + q);
+  $('alerts').replaceChildren(...rows.map(a => {
+    const tr = el('tr', { tabIndex: 0 },
+      el('td', { textContent: a.id }), el('td', { className: 'mono', textContent: fmt(a.ts) }),
+      el('td', {}, el('span', { className: 'sev ' + a.severity, textContent: a.severity })),
+      el('td', { textContent: a.title }), el('td', { className: 'mono', textContent: a.mitre }),
+      el('td', { className: 'mono', textContent: a.entity || '' }), el('td', { textContent: a.host || '' }),
+      el('td', { textContent: a.status.replace('_', ' ') }));
+    tr.onclick = () => openAlert(a.id);
+    tr.onkeydown = e => { if (e.key === 'Enter') openAlert(a.id); };
+    return tr;
+  }));
+  if (!rows.length) $('alerts').replaceChildren(el('tr', {}, el('td', { colSpan: 8, className: 'muted', textContent: 'No alerts match.' })));
+}
+
+async function openAlert(id) {
+  const a = current = await api('/api/alerts/' + id);
+  $('d-title').textContent = `#${a.id} ${a.title}`;
+  $('d-meta').replaceChildren(`${a.severity.toUpperCase()} · ${fmt(a.ts)} UTC · ${a.tactic} · `,
+    el('a', { href: `https://attack.mitre.org/techniques/${a.mitre.replace('.', '/')}/`, target: '_blank', rel: 'noopener', textContent: a.mitre }),
+    ` · entity ${a.entity || '-'} · ${a.count} matching events`);
+  $('d-desc').textContent = a.description;
+  $('d-evidence').textContent = a.evidence.join('\n');
+  $('d-note').value = a.note;
+  $('d-status').value = a.status;
+  $('detail').showModal();
+}
+
+$('d-save').onclick = async () => {
+  await api('/api/alerts/' + current.id, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: $('d-status').value, note: $('d-note').value }) });
+  $('detail').close();
+  refresh();
+};
+$('d-close').onclick = () => $('detail').close();
+$('f-sev').onchange = $('f-status').onchange = loadAlerts;
+const refresh = () => Promise.all([loadSummary(), loadAlerts()]).catch(e => alert(e.message));
+refresh();
+</script>
+</body>
+</html>
