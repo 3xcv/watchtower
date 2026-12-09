@@ -4,9 +4,12 @@
   python -m watchtower ingest LOG [LOG...]  parse logs, run detections, store results
   python -m watchtower alerts               print alerts in the terminal
   python -m watchtower report               write a Markdown incident report
+  python -m watchtower export FILE          export alerts to .csv or .json (ticketing / spreadsheet handoff)
   python -m watchtower serve                start the dashboard
 """
 import argparse
+import csv
+import json
 import sys
 import webbrowser
 from datetime import datetime, timezone
@@ -70,6 +73,27 @@ def report(db, path):
     print(f'report written to {path}')
 
 
+EXPORT_FIELDS = ['id', 'time_utc', 'severity', 'rule_id', 'title', 'mitre', 'tactic', 'entity', 'host', 'count', 'status', 'note']
+
+
+def export(db, path):
+    rows = [{**a, 'time_utc': fmt_ts(a['ts'])} for a in sorted(store.alerts(db), key=lambda a: a['ts'])]
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix.lower() == '.json':
+        path.write_text(json.dumps([{k: r[k] for k in EXPORT_FIELDS + ['description', 'evidence']} for r in rows], indent=2),
+                        encoding='utf-8')
+    elif path.suffix.lower() == '.csv':
+        with path.open('w', newline='', encoding='utf-8') as f:
+            w = csv.DictWriter(f, EXPORT_FIELDS, extrasaction='ignore')
+            w.writeheader()
+            # a cell starting with = + - @ runs as a formula in Excel; log data is attacker-controlled
+            w.writerows({k: "'" + v if isinstance(v, str) and v[:1] in '=+-@' else v for k, v in r.items()} for r in rows)
+    else:
+        sys.exit('export file must end in .csv or .json')
+    print(f'{len(rows)} alerts exported to {path}')
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog='watchtower', description='Lightweight SIEM for log-based threat detection.')
     p.add_argument('--db', default=str(ROOT / 'watchtower.db'), help='SQLite database path')
@@ -81,6 +105,7 @@ def main(argv=None):
     sub.add_parser('ingest', help='parse logs and run detections').add_argument('paths', nargs='+')
     sub.add_parser('alerts', help='list alerts')
     sub.add_parser('report', help='write a Markdown incident report').add_argument('--out', default=str(ROOT / 'reports' / 'incident-report.md'))
+    sub.add_parser('export', help='export alerts to .csv or .json').add_argument('out')
     sub.add_parser('serve', help='start the dashboard').add_argument('--port', type=int, default=8800)
     a = p.parse_args(argv)
     # output piped to a file or CI log is block-buffered: without this the demo looks silent until it exits
@@ -96,6 +121,8 @@ def main(argv=None):
         print_alerts(db)
     elif a.cmd == 'report':
         report(db, a.out)
+    elif a.cmd == 'export':
+        export(db, a.out)
     elif a.cmd == 'serve':
         server.serve(db, port=a.port)
     elif a.cmd == 'demo':

@@ -7,7 +7,7 @@ import urllib.request
 from http.server import HTTPServer
 from pathlib import Path
 
-from watchtower import engine, parsers, samples, server, store
+from watchtower import __main__ as cli, engine, parsers, samples, server, store
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = engine.load_rules()
@@ -109,6 +109,23 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call('/api/alerts/1', {'status': 'pwned'})[0], 400)
         self.assertEqual(self.call('/api/alerts/1', {'status': 'closed'}, 'text/plain')[0], 415)
         self.assertEqual(self.call('/api/alerts/9999')[0], 404)
+
+
+class ExportTests(unittest.TestCase):
+    def test_csv_and_json_export(self):
+        db = store.connect(':memory:')
+        events, alerts = run_detection(attacks=True)
+        store.save(db, events, alerts)
+        db.execute("UPDATE alerts SET note = '=HYPERLINK(\"http://evil\")' WHERE id = 1")
+        with tempfile.TemporaryDirectory() as d:
+            cli.export(db, Path(d) / 'a.csv')
+            cli.export(db, Path(d) / 'a.json')
+            csv_text = (Path(d) / 'a.csv').read_text(encoding='utf-8')
+            data = json.loads((Path(d) / 'a.json').read_text(encoding='utf-8'))
+        self.assertEqual(len(data), len(RULES))
+        self.assertEqual(len(csv_text.strip().splitlines()), len(RULES) + 1)
+        self.assertIn("'=HYPERLINK", csv_text)  # formula injection neutralized
+        self.assertTrue(all(a['evidence'] for a in data))
 
 
 if __name__ == '__main__':
