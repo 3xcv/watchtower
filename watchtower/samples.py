@@ -3,7 +3,7 @@
 Attack story (all IPs are from documentation ranges, RFC 5737):
   203.0.113.45  port scan -> web dir brute force -> SQLi/XSS/traversal -> SSH brute force -> login -> sudo bash
   198.51.100.23 password spray against the domain controller
-  198.51.100.77 Windows logon brute force against "administrator"
+  198.51.100.77 Windows logon brute force against "administrator" that succeeds
   WS07          insider: new account, added to Administrators, encoded PowerShell, Security log cleared
   192.0.2.66    known-bad IP (in intel/bad_ips.txt) browsing the site
   10.0.0.99     direct root SSH login
@@ -113,6 +113,7 @@ def generate(outdir, attacks=True, seed=7, start=None):
             win(at(5000 + i * 9), 4625, 'DC01', TargetUserName=user, IpAddress=SPRAYER, LogonType=3)
         for i in range(15):
             win(at(5600 + i * 4), 4625, 'DC01', TargetUserName='administrator', IpAddress=WIN_BRUTE, LogonType=3)
+        win(at(5680), 4624, 'DC01', TargetUserName='administrator', IpAddress=WIN_BRUTE, LogonType=3)  # guessed it
         # insider on WS07: persistence and covering tracks
         win(at(6500), 4720, 'WS07', SubjectUserName='erin', TargetUserName='svc_backup2')
         win(at(6530), 4732, 'WS07', SubjectUserName='erin', TargetUserName='Administrators', MemberName='svc_backup2')

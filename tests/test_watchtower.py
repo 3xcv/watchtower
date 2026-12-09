@@ -58,6 +58,11 @@ class DetectionTests(unittest.TestCase):
         ok = parsers.parse_line('Dec  9 10:00:01 web01 sshd[1]: Accepted password for bob from 9.9.9.9 port 1 ssh2', 2026)
         self.assertEqual([a['rule_id'] for a in engine.Engine(RULES).run([ok])], [])
 
+    def test_windows_logon_needs_prior_brute_force(self):
+        ok = parsers.parse_line(json.dumps({'TimeCreated': '2026-12-09T10:00:00Z', 'EventID': 4624, 'Computer': 'DC01',
+                                            'TargetUserName': 'administrator', 'IpAddress': '9.9.9.9'}))
+        self.assertEqual([a['rule_id'] for a in engine.Engine(RULES).run([ok])], [])
+
     def test_threshold_window_expires(self):
         lines = [f'Dec  9 10:{m:02d}:00 web01 sshd[1]: Failed password for root from 9.9.9.9 port 1 ssh2' for m in range(20)]
         alerts = engine.Engine(RULES).run([parsers.parse_line(l, 2026) for l in lines])  # 1/min, never 8 in 60s
