@@ -39,6 +39,7 @@ Some event types add their own fields:
 |---|---|---|
 | `ssh_failed` / `ssh_success` | auth.log | `method` (success only) |
 | `sudo` | auth.log | `target_user`, `cmd` |
+| `linux_user_created` | auth.log (`useradd`) | none |
 | `syslog` | any other syslog line | `prog` |
 | `fw_block` / `fw_allow` | UFW kernel log | `dst_ip`, `proto`, `dst_port` |
 | `http_request` | Apache / Nginx | `method`, `url` (URL-decoded), `status`, `ua` |
@@ -102,5 +103,6 @@ python -m watchtower [--db PATH] [--rules PATH] [--intel PATH] COMMAND
   ingest   PATH [PATH...]  parse files or folders and run detections
   alerts                   print the alert queue, most severe first
   report   [--out FILE]    write the Markdown incident report (default reports/incident-report.md)
+  export   FILE            write alerts to FILE.csv or FILE.json (CSV is protected against formula injection)
   serve    [--port 8800]   start the dashboard
 ```

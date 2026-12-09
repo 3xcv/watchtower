@@ -27,7 +27,7 @@ against false positives, incident reporting, and secure handling of attacker-con
  auth.log ─┐                                       ┌─> SQLite ─> Dashboard (triage: new / investigating / closed)
 access.log ─┼─> parsers ─> normalized ─> detection ─┤
    ufw.log ─┤   (auto-     events       engine     └─> Markdown incident report
-4624/4625… ─┘   detect)    sorted by    17 JSON rules + threat-intel IOC list
+4624/4625… ─┘   detect)    sorted by    19 JSON rules + threat-intel IOC list
  (JSON)                    time
 ```
 
@@ -47,6 +47,7 @@ Run it on your own logs:
 python -m watchtower ingest /var/log/auth.log /var/log/nginx/access.log /var/log/ufw.log
 python -m watchtower alerts      # alert queue in the terminal
 python -m watchtower report      # reports/incident-report.md
+python -m watchtower export alerts.csv   # or alerts.json, for ticketing / Excel
 python -m watchtower serve       # dashboard
 ```
 
@@ -63,7 +64,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625,4688,4720,4732,
 
 | Source | Format | Events extracted |
 |---|---|---|
-| Linux auth | syslog `auth.log` / `secure` | SSH failed / accepted logins, sudo commands |
+| Linux auth | syslog `auth.log` / `secure` | SSH failed / accepted logins, sudo commands, `useradd` account creation |
 | Web server | Apache / Nginx combined log | requests (URL is URL-decoded before detection), status, User-Agent |
 | Firewall | UFW kernel log | blocked / allowed connections, destination port |
 | Windows | Security log as JSON lines | 4624, 4625, 4688, 4720, 4732, 1102 |
@@ -89,6 +90,8 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625,4688,4720,4732,
 | WT-015 | Encoded / hidden PowerShell (4688) | regex | T1059.001 | Execution | high |
 | WT-016 | Security event log cleared (1102) | match | T1070.001 | Defense Evasion | critical |
 | WT-017 | Traffic from known malicious IP | IOC lookup | T1071 | Command and Control | high |
+| WT-018 | Successful Windows logon after brute force | correlation | T1078 | Initial Access | critical |
+| WT-019 | Linux user account created (`useradd`) | match | T1136.001 | Persistence | medium |
 
 Every rule is suppressed for 5 minutes per entity (IP, user or host) after it fires, so one attack produces one
 alert instead of hundreds. This is the alert-fatigue problem real SOCs tune for.
@@ -117,9 +120,9 @@ Rules live in [`watchtower/rules.json`](watchtower/rules.json). A rule's kind fo
 | +30 min | 203.0.113.45 | Port scan of 20 ports | WT-011 |
 | +40 min | 203.0.113.45 | gobuster directory brute force | WT-009, WT-010 |
 | +50 min | 203.0.113.45 | sqlmap SQL injection, XSS, `../../etc/passwd` | WT-006, WT-007, WT-008 |
-| +67 min | 203.0.113.45 | SSH brute force, logs in as `deploy`, `sudo /bin/bash` | WT-001, WT-003, WT-005 |
+| +67 min | 203.0.113.45 | SSH brute force, logs in as `deploy`, `sudo /bin/bash`, creates backdoor user `sysupdate` | WT-001, WT-003, WT-005, WT-019 |
 | +83 min | 198.51.100.23 | Password spray against the domain controller | WT-002 |
-| +93 min | 198.51.100.77 | Brute force against `administrator` | WT-012 |
+| +93 min | 198.51.100.77 | Brute force against `administrator`, then logs on with the guessed password | WT-012, WT-018 |
 | +108 min | WS07 (insider) | Creates `svc_backup2`, adds it to Administrators, runs encoded PowerShell, clears the Security log | WT-013, WT-014, WT-015, WT-016 |
 | +117 min | 192.0.2.66 | Known-bad IP browses the site | WT-017 |
 | +120 min | 10.0.0.99 | Direct root SSH login | WT-004 |
@@ -133,7 +136,7 @@ python -m unittest discover -s tests -v
 ```
 
 The tests check the parsers, that **every rule fires exactly once** on the attack story, that **normal activity
-produces zero alerts** (no false positives over ~1,300 benign events), that thresholds expire, that correlation
+produces zero alerts** (no false positives over ~1,300 benign events), that thresholds expire, that each correlation rule
 needs its prior alert, and that the API validates input.
 
 ## Security notes

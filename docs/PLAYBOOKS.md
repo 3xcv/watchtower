@@ -86,3 +86,15 @@ Set the status and write your findings in the dashboard's note field. The note g
 - **Validate:** which feed listed the IP, and why (C2, scanner, botnet)? Check it on AbuseIPDB or VirusTotal.
 - **Scope:** inbound only, or did an internal host connect *out* to it? Outbound means a possibly infected host.
 - **Contain:** block it at the perimeter. Isolate any internal host that talked to it.
+
+## WT-018 Successful Windows logon after brute force (T1078), critical
+- **Treat as a compromise until proven otherwise.** Escalate to L2 right away.
+- **Scope:** check the 4624 logon type (3 = network, 10 = RDP) and the target host. What did the account do next:
+  new users (WT-013), group changes (WT-014), PowerShell (WT-015)?
+- **Contain:** disable or reset the account, block the IP, and check which other hosts the account reached.
+
+## WT-019 Linux user account created (T1136.001), medium
+- **Validate:** is there a change ticket? Who ran `useradd`? Check the `sudo` lines just before it on the same host.
+- **Scope:** did the creating session start with a brute-forced login (WT-003) or a root shell (WT-005)? Then this
+  is a backdoor account. Check its shell, groups and `~/.ssh/authorized_keys`.
+- **Contain:** lock the account (`usermod -L`), remove any SSH keys, and escalate if it was part of an intrusion.
