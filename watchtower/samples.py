@@ -1,7 +1,7 @@
 """Generate realistic demo logs: 3 hours of normal activity with an attack story mixed in.
 
 Attack story (all IPs are from documentation ranges, RFC 5737):
-  203.0.113.45  port scan -> web dir brute force -> SQLi/XSS/traversal -> SSH brute force -> login -> sudo bash
+  203.0.113.45  port scan -> web dir brute force -> SQLi/XSS/traversal -> SSH brute force -> login -> sudo bash -> backdoor user
   198.51.100.23 password spray against the domain controller
   198.51.100.77 Windows logon brute force against "administrator" that succeeds
   WS07          insider: new account, added to Administrators, encoded PowerShell, Security log cleared
@@ -108,6 +108,8 @@ def generate(outdir, attacks=True, seed=7, start=None):
             ssh(at(4000 + i * 2.5), False, rnd.choice(['root', 'admin', 'deploy']), ATTACKER)
         ssh(at(4120), True, 'deploy', ATTACKER)
         sudo(at(4200), 'deploy', '/bin/bash')
+        out['auth.log'].append((at(4260), f"{_syslog_ts(at(4260))} web01 useradd[{rnd.randint(1000, 60000)}]: new user: name=sysupdate, "
+                                           "UID=1002, GID=1002, home=/home/sysupdate, shell=/bin/bash, from=/dev/pts/0"))  # backdoor account
         # password spray against the domain controller, then a brute force on administrator
         for i, user in enumerate(USERS + ['svc_sql', 'helpdesk']):
             win(at(5000 + i * 9), 4625, 'DC01', TargetUserName=user, IpAddress=SPRAYER, LogonType=3)

@@ -39,6 +39,10 @@ class ParserTests(unittest.TestCase):
         ev = parsers.parse_line('Dec  9 10:00:01 fw01 kernel: [1.2] [UFW BLOCK] IN=eth0 OUT= SRC=1.2.3.4 DST=10.0.0.5 LEN=44 PROTO=TCP SPT=5 DPT=3389 WINDOW=1', 2026)
         self.assertEqual((ev['event'], ev['src_ip'], ev['dst_port']), ('fw_block', '1.2.3.4', 3389))
 
+    def test_useradd(self):
+        ev = parsers.parse_line('Dec  9 10:00:01 web01 useradd[42]: new user: name=sysupdate, UID=1002, GID=1002, home=/home/sysupdate', 2026)
+        self.assertEqual((ev['event'], ev['user'], ev['host']), ('linux_user_created', 'sysupdate', 'web01'))
+
     def test_garbage_is_skipped(self):
         for line in ['', 'not a log line', '{"broken json', '{"EventID": "x"}']:
             self.assertIsNone(parsers.parse_line(line))

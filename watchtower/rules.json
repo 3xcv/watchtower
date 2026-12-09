@@ -64,6 +64,10 @@
    "description": "The Security log was cleared (1102): a common step to hide an intrusion.",
    "match": {"event": "log_cleared"}, "entity": "host"},
 
+  {"id": "WT-019", "title": "Linux user account created", "severity": "medium", "mitre": "T1136.001", "tactic": "Persistence",
+   "description": "useradd created a new local account. Confirm it matches a change ticket.",
+   "match": {"event": "linux_user_created"}, "entity": "user"},
+
   {"id": "WT-018", "title": "Successful Windows logon after brute force", "severity": "critical", "mitre": "T1078", "tactic": "Initial Access",
    "description": "A source that was brute forcing Windows logons (WT-012) has now logged on (4624): likely compromised account.",
    "match": {"event": "logon_success"}, "after": "WT-012", "join": "src_ip", "within": 3600},

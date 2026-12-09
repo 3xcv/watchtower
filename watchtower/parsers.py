@@ -8,6 +8,7 @@ SYSLOG = re.compile(r'^(?P<ts>\w{3}\s+\d+ \d\d:\d\d:\d\d) (?P<host>\S+) (?P<prog
 SSH_FAIL = re.compile(r'Failed password for (?:invalid user )?(?P<user>\S+) from (?P<ip>[\d.:a-fA-F]+) port (?P<port>\d+)')
 SSH_OK = re.compile(r'Accepted (?P<method>\S+) for (?P<user>\S+) from (?P<ip>[\d.:a-fA-F]+) port (?P<port>\d+)')
 SUDO = re.compile(r'^\s*(?P<user>\S+) : .*USER=(?P<target>\S+) ; COMMAND=(?P<cmd>.*)$')
+USERADD = re.compile(r'new user: name=(?P<user>[^,\s]+)')
 UFW = re.compile(r'\[UFW (?P<action>\w+)\].*?SRC=(?P<src>\S+) DST=(?P<dst>\S+).*?PROTO=(?P<proto>\w+)(?:.*?SPT=(?P<spt>\d+) DPT=(?P<dpt>\d+))?')
 ACCESS = re.compile(r'^(?P<ip>\S+) \S+ (?P<user>\S+) \[(?P<ts>[^\]]+)\] "(?P<method>[A-Z]+) (?P<url>\S+)[^"]*" '
                     r'(?P<status>\d{3}) (?P<size>\S+)(?: "(?P<ref>[^"]*)" "(?P<ua>[^"]*)")?')
@@ -37,6 +38,9 @@ def parse_syslog(line, year):
     elif prog == 'sudo':
         if s := SUDO.match(msg):
             return _event(ts, 'linux', 'sudo', line, host=host, user=s['user'], target_user=s['target'], cmd=s['cmd'].strip())
+    elif prog == 'useradd':
+        if s := USERADD.search(msg):
+            return _event(ts, 'linux', 'linux_user_created', line, host=host, user=s['user'])
     elif prog == 'kernel':
         if s := UFW.search(msg):
             return _event(ts, 'firewall', 'fw_' + s['action'].lower(), line, host=host, src_ip=s['src'], dst_ip=s['dst'],
