@@ -83,6 +83,8 @@ def main(argv=None):
     sub.add_parser('report', help='write a Markdown incident report').add_argument('--out', default=str(ROOT / 'reports' / 'incident-report.md'))
     sub.add_parser('serve', help='start the dashboard').add_argument('--port', type=int, default=8800)
     a = p.parse_args(argv)
+    # output piped to a file or CI log is block-buffered: without this the demo looks silent until it exits
+    sys.stdout.reconfigure(line_buffering=True)
 
     db = store.connect(a.db)
     if a.cmd == 'generate':
