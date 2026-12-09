@@ -1,5 +1,10 @@
 # Watchtower: a lightweight SIEM for log-based threat detection
 
+[![tests](https://github.com/3xcv/watchtower/actions/workflows/tests.yml/badge.svg)](https://github.com/3xcv/watchtower/actions/workflows/tests.yml)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+![License: MIT](https://img.shields.io/badge/license-MIT-yellow)
+
 Watchtower ingests logs from Linux servers, web servers, firewalls and Windows hosts, normalizes them into one
 event format, runs detection rules mapped to **MITRE ATT&CK**, and gives a SOC analyst a dashboard to triage the
 alerts, plus a Markdown incident report.
