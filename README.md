@@ -143,8 +143,8 @@ needs its prior alert, and that the API validates input.
 
 - The dashboard binds to `127.0.0.1` only and has no login: it is a single-analyst local tool.
 - Log lines are attacker-controlled, so the dashboard writes all data with `textContent`, never `innerHTML`, and
-  sends a Content-Security-Policy. Without this, an XSS payload in a request URL would execute in the analyst's
-  browser.
+  sends a strict Content-Security-Policy (no inline script or style, no framing). Without this, an XSS payload in
+  a request URL would execute in the analyst's browser.
 - The API accepts only `application/json` POSTs, which a cross-site HTML form cannot send.
 - All SQL is parameterized. Malformed log lines are skipped, not fatal.
 
@@ -164,7 +164,8 @@ watchtower/
   rules.json      detection rules
   store.py        SQLite storage and summary stats
   server.py       dashboard + JSON API
-  dashboard.html  analyst UI
+  dashboard.html  analyst UI (markup only)
+  static/         dashboard.js and dashboard.css, served as files so the CSP can forbid inline code
   samples.py      demo log generator
   __main__.py     CLI
 intel/bad_ips.txt threat-intel blocklist
