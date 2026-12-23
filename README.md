@@ -49,7 +49,36 @@ python -m watchtower alerts      # alert queue in the terminal
 python -m watchtower report      # reports/incident-report.md
 python -m watchtower export alerts.csv   # or alerts.json, for ticketing / Excel
 python -m watchtower serve       # dashboard
+python -m watchtower incidents   # alerts grouped into attack stories
 ```
+
+Ingest appends: each log line is stored once (by SHA-256), so running it again, or on a growing file, never
+double counts. Use `--replace` to start over, and `--year` for syslog files from an earlier year.
+
+**Live monitoring:**
+
+```bash
+python -m watchtower follow /var/log/auth.log /var/log/nginx/access.log --serve   # tail -F, alerts as they happen
+python -m watchtower syslog --host 0.0.0.0 --listen 5514 --serve                  # receive syslog over UDP
+```
+
+The syslog receiver reads RFC 3164 and RFC 5424. To forward from rsyslog, add `*.* @WATCHTOWER_IP:5514`.
+
+## Real attack data
+
+`datasets/lab/` holds real logs from [`lab/attack-lab.sh`](lab/attack-lab.sh), which runs Nmap, Nikto, curl
+payloads and Hydra against a throwaway Linux victim in WSL2, then logs in with the cracked password and uses sudo
+to get a root shell and create a backdoor account. Watchtower turns it into 10 alerts and **one incident**:
+
+```bash
+python -m watchtower lab
+```
+
+![The lab attack as one incident](docs/lab-incident.png)
+
+Alerts become an incident when they share an attacker IP or an account (not root), or hit the same host within
+30 minutes. The kill chain is listed in the order the attacker reached each tactic. See
+[`datasets/lab/README.md`](datasets/lab/README.md) for the timeline and every alert.
 
 Windows Security events are read as JSON lines. To export them from a Windows machine (run as Administrator):
 
@@ -164,11 +193,14 @@ watchtower/
   rules.json      detection rules
   store.py        SQLite storage and summary stats
   server.py       dashboard + JSON API
+  incidents.py    alert grouping into incidents
   dashboard.html  analyst UI (markup only)
   static/         dashboard.js and dashboard.css, served as files so the CSP can forbid inline code
   samples.py      demo log generator
   __main__.py     CLI
 intel/bad_ips.txt threat-intel blocklist
+lab/attack-lab.sh real attack lab (Linux, root)
+datasets/lab/     real logs from the lab
 tests/            unittest suite
 docs/             architecture, triage playbooks, sample report
 ```

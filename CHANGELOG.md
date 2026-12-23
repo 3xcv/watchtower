@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.0 (2026-12-24)
+
+- **Real attack data:** `lab/attack-lab.sh` runs Nmap, Nikto, curl payloads, Hydra and a real sudo session
+  against an isolated victim. Its logs ship in `datasets/lab/`, with `python -m watchtower lab` to load them.
+  They raise 10 alerts, checked in the tests and in CI.
+- **Incidents:** alerts linked by attacker IP, account or host (within 30 minutes) become one attack story, with
+  the kill chain in the order it happened. Available as `incidents`, `/api/incidents`, a dashboard panel and in
+  the report.
+- **Incremental ingest:** events are stored once by SHA-256 and detection reruns over everything stored.
+  `--replace` starts over and `--year` dates syslog files. A 1.x database is upgraded in place.
+- **Live monitoring:** `follow` tails files, surviving rotation, truncation and half-written lines. `syslog` is
+  a UDP receiver. Both print alerts as they happen, and `--serve` runs the dashboard alongside, which refreshes
+  every 10 s.
+- **RFC 5424 syslog** and `<PRI>`-prefixed network syslog are parsed.
+- **WT-010** now counts 403 as well as 404: forced browsing gets both.
+- Threshold alerts name an account only when every event in them is about that account.
+
 ## 1.2.0 (2026-12-24)
 
 - **Fix: Windows exports parse on Python 3.10.** PowerShell's round-trip time format has 7 fractional digits,
