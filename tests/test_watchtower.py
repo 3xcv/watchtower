@@ -1,13 +1,19 @@
+import argparse
+import contextlib
+import io
 import json
+import socket
 import tempfile
+import time
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from http.server import HTTPServer
 from pathlib import Path
+from unittest import mock
 
-from watchtower import __main__ as cli, engine, parsers, samples, server, store
+from watchtower import __main__ as cli, engine, incidents, parsers, samples, server, store
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = engine.load_rules()
@@ -155,6 +161,130 @@ class TriageTests(unittest.TestCase):
         after = [a for a in store.alerts(db) if (a['rule_id'], a['entity'], a['ts']) == (before['rule_id'], before['entity'], before['ts'])]
         self.assertEqual([(a['status'], a['note']) for a in after], [('investigating', 'called the user')])
         self.assertEqual(len(store.alerts(db)), len(alerts))
+
+
+LAB = ROOT / 'datasets' / 'lab'
+
+
+class LabDatasetTests(unittest.TestCase):
+    """Real logs from lab/attack-lab.sh: nmap, nikto, curl, hydra and a real sudo/useradd session."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.db = store.connect(':memory:')
+        with contextlib.redirect_stdout(io.StringIO()):
+            cli.ingest(cls.db, [LAB], None, ROOT / 'intel' / 'bad_ips.txt', year=2026)
+
+    def test_every_stage_of_the_real_attack_is_detected(self):
+        fired = sorted(a['rule_id'] for a in store.alerts(self.db))
+        self.assertEqual(fired, ['WT-001', 'WT-002', 'WT-003', 'WT-005', 'WT-006', 'WT-007', 'WT-008', 'WT-009',
+                                 'WT-010', 'WT-019'])
+
+    def test_one_incident_with_the_kill_chain_in_order(self):
+        incs = incidents.build(store.alerts(self.db))
+        self.assertEqual(len(incs), 1)
+        self.assertEqual(incs[0]['tactics'], ['Reconnaissance', 'Initial Access', 'Credential Access',
+                                              'Privilege Escalation', 'Persistence'])
+        self.assertEqual((incs[0]['src_ips'], incs[0]['users'], incs[0]['severity']),
+                         (['203.0.113.66'], ['sysupdate', 'webadmin'], 'critical'))
+
+    def test_ingesting_again_adds_nothing(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            cli.ingest(self.db, [LAB], None, ROOT / 'intel' / 'bad_ips.txt', year=2026)
+        self.assertIn('(0 new), 10 alerts', out.getvalue())
+
+
+class IncidentTests(unittest.TestCase):
+    def alert(self, i, ts, **kw):
+        return {'id': i, 'ts': ts, 'severity': 'high', 'tactic': 'Credential Access', 'rule_id': 'X', 'title': 't',
+                'mitre': 'T1', 'entity': None, 'status': 'new', **kw}
+
+    def test_linking_rules(self):
+        al = [self.alert(1, 0, src_ip='203.0.113.9'), self.alert(2, 10, src_ip='203.0.113.9', user='bob', host='h1'),
+              self.alert(3, 20, user='bob'), self.alert(4, 100, host='h1'),         # same account, same host soon after
+              self.alert(5, 5000, host='h1'),                                       # same host, but much later
+              self.alert(6, 30, user='root'), self.alert(7, 40, user='root')]       # root is shared, never a link
+        groups = sorted(sorted(x['id'] for x in inc['alerts']) for inc in incidents.build(al))
+        self.assertEqual(groups, [[1, 2, 3, 4], [5], [6], [7]])
+
+
+class LiveTests(unittest.TestCase):
+    def args(self, db_path, **kw):
+        return argparse.Namespace(db=db_path, rules=None, intel=None, year=2026, serve=False, port=0, once=True,
+                                  interval=0, **kw)
+
+    def test_follow_reads_appends_truncation_and_partial_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'auth.log'
+            line = 'Dec 23 22:00:{:02d} web01 sshd[1]: Failed password for root from 203.0.113.7 port {} ssh2\n'
+            log.write_text(''.join(line.format(i, i) for i in range(5)))
+            t = cli.Tail(log)
+            self.assertEqual(len(t.read()), 5)
+            with log.open('a') as f:
+                f.write(line.format(5, 5) + 'Dec 23 22:00:06 web01 sshd[1]: Failed pass')  # a line still being written
+            self.assertEqual(len(t.read()), 1)
+            with log.open('a') as f:
+                f.write('word for root from 203.0.113.7 port 6 ssh2\n')
+            self.assertEqual(t.read()[0][-30:], 'for root from 203.0.113.7 port 6 ssh2'[-30:])
+            log.write_text(line.format(9, 9))  # rotated or truncated: start again from the top
+            self.assertEqual(len(t.read()), 1)
+
+    def test_follow_raises_alerts(self):
+        with tempfile.TemporaryDirectory() as d:
+            log, dbp = Path(d) / 'auth.log', str(Path(d) / 'w.db')
+            log.write_text(''.join(f'Dec 23 22:00:{i:02d} web01 sshd[1]: Failed password for root from 203.0.113.7 port {i} ssh2\n'
+                                   for i in range(12)))
+            db = store.connect(dbp)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                cli.follow(db, self.args(dbp, paths=[str(log)]))
+            self.assertIn('ALERT HIGH', out.getvalue())
+            self.assertIn('WT-001', out.getvalue())
+            db.close()
+
+    def test_syslog_receiver_rfc3164_and_5424(self):
+        with tempfile.TemporaryDirectory() as d:
+            dbp = str(Path(d) / 'w.db')
+            db = store.connect(dbp)
+            port = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            port.bind(('127.0.0.1', 0))
+            num = port.getsockname()[1]
+            port.close()
+            sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            orig_bind = socket.socket.bind
+
+            def bind_then_send(sock, addr):
+                orig_bind(sock, addr)
+                for i in range(6):
+                    sender.sendto(f'<38>Dec 23 22:00:{i:02d} web01 sshd[1]: Failed password for root from 203.0.113.8 port {i} ssh2'.encode(), addr)
+                for i in range(6):
+                    sender.sendto(f'<38>1 2026-12-23T22:00:{10 + i:02d}Z web01 sshd 1 - - Failed password for root from 203.0.113.8 port {10 + i} ssh2'.encode(), addr)
+                time.sleep(0.2)
+            with mock.patch.object(socket.socket, 'bind', bind_then_send), contextlib.redirect_stdout(io.StringIO()) as out:
+                cli.syslog(db, self.args(dbp, host='127.0.0.1', listen=num))
+            sender.close()
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM events').fetchone()[0], 12)
+            self.assertIn('WT-001', out.getvalue())
+            db.close()
+
+
+class MigrationTests(unittest.TestCase):
+    def test_a_1x_database_is_upgraded_in_place(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as d:
+            path = str(Path(d) / 'old.db')
+            old = sqlite3.connect(path)
+            old.executescript("""CREATE TABLE events (id INTEGER PRIMARY KEY, ts REAL, source TEXT, event TEXT, host TEXT,
+                                 src_ip TEXT, user TEXT, raw TEXT);
+                                 CREATE TABLE alerts (id INTEGER PRIMARY KEY, rule_id TEXT, title TEXT, severity TEXT,
+                                 mitre TEXT, tactic TEXT, description TEXT, ts REAL, host TEXT, entity TEXT, count INTEGER,
+                                 evidence TEXT, status TEXT DEFAULT 'new', note TEXT DEFAULT '');""")
+            old.close()
+            db = store.connect(path)
+            events, alerts = run_detection(attacks=True)
+            self.assertEqual(store.add_events(db, events), len(events))
+            store.save_alerts(db, alerts)
+            self.assertEqual(len(store.alerts(db)), len(alerts))
+            db.close()
 
 
 class ExportTests(unittest.TestCase):

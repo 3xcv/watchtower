@@ -23,3 +23,13 @@ jobs:
           python -m watchtower generate --out ci_logs
           python -m watchtower --db ci.db ingest ci_logs
           python -m watchtower --db ci.db report --out ci_report.md
+      - name: Real attack-lab logs raise every expected alert
+        run: |
+          python -m watchtower --db lab.db ingest datasets/lab --year 2026
+          python -m watchtower --db lab.db incidents
+
+  lab-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck lab/attack-lab.sh
