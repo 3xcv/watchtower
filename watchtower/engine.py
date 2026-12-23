@@ -15,8 +15,8 @@ from pathlib import Path
 SEVERITIES = ['critical', 'high', 'medium', 'low']
 
 
-def load_rules(path=Path(__file__).with_name('rules.json')):
-    rules = json.loads(Path(path).read_text(encoding='utf-8'))
+def load_rules(path=None):
+    rules = json.loads(Path(path or Path(__file__).with_name('rules.json')).read_text(encoding='utf-8'))
     ids = [r['id'] for r in rules]
     assert len(ids) == len(set(ids)), 'duplicate rule ids'
     for r in rules:
@@ -98,5 +98,7 @@ class Engine:
             'rule_id': r['id'], 'title': r['title'], 'severity': r['severity'], 'mitre': r['mitre'],
             'tactic': r['tactic'], 'description': r.get('description', ''), 'ts': ev['ts'],
             'host': ev.get('host'), 'entity': entity, 'count': len(evidence),
+            # a threshold alert names an account only if every event in it is about that account
+            'src_ip': ev.get('src_ip'), 'user': users.pop() if len(users := {e.get('user') for e in evidence}) == 1 else None,
             'evidence': [e['raw'] for e in evidence[-10:]],
         }
