@@ -35,6 +35,28 @@ class ParserTests(unittest.TestCase):
                                             'TargetUserName': 'Administrators', 'MemberName': 'eve'}))
         self.assertEqual((ev['event'], ev['group'], ev['user']), ('group_member_added', 'Administrators', 'eve'))
 
+    def test_windows_export_formats(self):
+        # .NET 'o' format has 7 fractional digits (Python 3.10's fromisoformat rejects it); ConvertTo-Json writes /Date(ms)/
+        for stamp in ('2026-12-23T21:36:22.4765249Z', '/Date(1798061782476)/', '2026-12-23 21:36:22.476'):
+            ev = parsers.parse_line(json.dumps({'TimeCreated': stamp, 'Id': 4625, 'MachineName': 'WS1', 'IpAddress': '10.0.0.9'}))
+            self.assertAlmostEqual(ev['ts'], 1798061782.476, places=2, msg=stamp)
+            self.assertEqual((ev['event'], ev['host'], ev['src_ip']), ('logon_failed', 'WS1', '10.0.0.9'))
+
+    def test_byte_order_mark_does_not_hide_the_first_event(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'win.jsonl'
+            line = json.dumps({'TimeCreated': '2026-12-09T10:00:00Z', 'EventID': 1102, 'Computer': 'DC1'})
+            path.write_bytes(b'\xef\xbb\xbf' + (line + '\n' + line + '\nnot a log line\n').encode())
+            stats = {}
+            self.assertEqual([e['event'] for e in parsers.parse_file(path, stats=stats)], ['log_cleared', 'log_cleared'])
+            self.assertEqual(stats, {'lines': 3, 'skipped': 1})
+
+    def test_syslog_without_year_is_never_in_the_future(self):
+        from datetime import datetime, timedelta, timezone
+        soon = datetime.now(timezone.utc) + timedelta(days=5)
+        ev = parsers.parse_line(f"{soon:%b} {soon.day:2d} {soon:%H:%M:%S} web01 sshd[1]: Failed password for x from 1.2.3.4 port 1 ssh2")
+        self.assertLess(ev['ts'], datetime.now(timezone.utc).timestamp() + 2 * 86400)
+
     def test_ufw(self):
         ev = parsers.parse_line('Dec  9 10:00:01 fw01 kernel: [1.2] [UFW BLOCK] IN=eth0 OUT= SRC=1.2.3.4 DST=10.0.0.5 LEN=44 PROTO=TCP SPT=5 DPT=3389 WINDOW=1', 2026)
         self.assertEqual((ev['event'], ev['src_ip'], ev['dst_port']), ('fw_block', '1.2.3.4', 3389))
@@ -105,10 +127,34 @@ class ApiTests(unittest.TestCase):
         code, a = self.call('/api/alerts/1', {'status': 'investigating', 'note': 'checking with owner'})
         self.assertEqual((code, a['status'], a['note']), (200, 'investigating', 'checking with owner'))
 
+    def test_strict_csp_and_static_files(self):
+        with urllib.request.urlopen(f'{self.base}/') as r:
+            csp = r.headers['Content-Security-Policy']
+            page = r.read().decode()
+        self.assertNotIn('unsafe-inline', csp)
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertNotIn('<script>', page)
+        with urllib.request.urlopen(f'{self.base}/static/dashboard.js') as r:
+            self.assertIn('textContent', r.read().decode())
+        self.assertEqual(self.call('/static/../store.py')[0], 404)
+
     def test_rejects_bad_status_and_non_json(self):
         self.assertEqual(self.call('/api/alerts/1', {'status': 'pwned'})[0], 400)
         self.assertEqual(self.call('/api/alerts/1', {'status': 'closed'}, 'text/plain')[0], 415)
         self.assertEqual(self.call('/api/alerts/9999')[0], 404)
+
+
+class TriageTests(unittest.TestCase):
+    def test_status_and_note_survive_a_new_ingest(self):
+        db = store.connect(':memory:')
+        events, alerts = run_detection(attacks=True)
+        store.save(db, events, alerts)
+        store.update_alert(db, 1, 'investigating', 'called the user')
+        before = store.get_alert(db, 1)
+        self.assertEqual(store.save(db, events, alerts), 1)
+        after = [a for a in store.alerts(db) if (a['rule_id'], a['entity'], a['ts']) == (before['rule_id'], before['entity'], before['ts'])]
+        self.assertEqual([(a['status'], a['note']) for a in after], [('investigating', 'called the user')])
+        self.assertEqual(len(store.alerts(db)), len(alerts))
 
 
 class ExportTests(unittest.TestCase):
