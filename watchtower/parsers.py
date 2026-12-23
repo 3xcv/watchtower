@@ -23,12 +23,19 @@ def _event(ts, source, event, raw, **fields):
     return ev
 
 
-def parse_syslog(line, year):
+def parse_syslog(line, year=None):
     m = SYSLOG.match(line)
     if not m:
         return None
-    # shortcut: syslog has no year or zone; we assume the given year and UTC. Use RFC 5424 logs if this matters.
-    ts = datetime.strptime(f"{year} {m['ts']}", '%Y %b %d %H:%M:%S').replace(tzinfo=timezone.utc).timestamp()
+    # shortcut: syslog has no year or zone; we assume UTC. Use RFC 5424 logs if the zone matters.
+    stamp = m['ts']
+    if year is None:
+        now = datetime.now(timezone.utc)
+        ts = datetime.strptime(f"{now.year} {stamp}", '%Y %b %d %H:%M:%S').replace(tzinfo=timezone.utc).timestamp()
+        if ts > now.timestamp() + 2 * 86400:   # a December line read in January belongs to last year
+            ts = datetime.strptime(f"{now.year - 1} {stamp}", '%Y %b %d %H:%M:%S').replace(tzinfo=timezone.utc).timestamp()
+    else:
+        ts = datetime.strptime(f"{year} {stamp}", '%Y %b %d %H:%M:%S').replace(tzinfo=timezone.utc).timestamp()
     host, prog, msg = m['host'], m['prog'], m['msg']
     if prog == 'sshd':
         if s := SSH_FAIL.search(msg):
@@ -59,11 +66,30 @@ def parse_access(line):
                   url=unquote_plus(m['url']), status=int(m['status']), ua=m['ua'] or '')
 
 
+WIN_TIME = re.compile(r'(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d+))?\s*(Z|[+-]\d\d:?\d\d)?$')
+NET_DATE = re.compile(r'/Date\((-?\d+)\)/')
+
+
+def win_time(value):
+    """Windows export timestamps: ISO 8601 with up to 7 fractional digits (.NET 'o' format, which Python 3.10's
+    fromisoformat rejects), a space instead of T, no zone (taken as UTC), or ConvertTo-Json's /Date(ms)/."""
+    if m := NET_DATE.search(str(value)):
+        return int(m[1]) / 1000
+    m = WIN_TIME.match(str(value).strip())
+    if not m:
+        raise ValueError(f'unrecognised time {value!r}')
+    zone = '+0000' if m[4] in (None, 'Z') else m[4].replace(':', '')
+    base = datetime.strptime(f'{m[1]} {m[2]} {zone}', '%Y-%m-%d %H:%M:%S %z').timestamp()
+    return base + (float('0.' + m[3]) if m[3] else 0)
+
+
 def parse_windows(line):
-    """Windows Security events exported as JSON lines (e.g. Get-WinEvent | ConvertTo-Json -Compress)."""
+    """Windows Security events as JSON lines, one object per event with the EventData fields at the top level
+    (see the export command in the README). EventID or Id, Computer or MachineName are both accepted."""
     d = json.loads(line)
-    eid = int(d['EventID'])
-    ts = datetime.fromisoformat(d['TimeCreated'].replace('Z', '+00:00')).timestamp()
+    eid = int(d['EventID'] if 'EventID' in d else d['Id'])
+    ts = win_time(d['TimeCreated'])
+    d.setdefault('Computer', d.get('MachineName'))
     ip = d.get('IpAddress')
     ev = _event(ts, 'windows', WIN_EVENTS.get(eid, f'win_{eid}'), line, host=d.get('Computer'),
                 src_ip=None if ip in (None, '-', '::1', '127.0.0.1') else ip,
@@ -82,13 +108,23 @@ def parse_line(line, year=None):
     try:
         if line.lstrip().startswith('{'):
             return parse_windows(line)
-        return parse_access(line) or parse_syslog(line, year or datetime.now(timezone.utc).year)
+        return parse_access(line) or parse_syslog(line, year)
     except (ValueError, KeyError, TypeError):
         return None  # malformed line: skip it instead of aborting the whole ingest
 
 
-def parse_file(path, year=None):
-    with open(path, encoding='utf-8', errors='replace') as f:
+def parse_file(path, year=None, stats=None):
+    """Yield events from a log file. Pass a dict as stats to get {'lines': n, 'skipped': n} back."""
+    stats = stats if stats is not None else {}
+    stats.setdefault('lines', 0)
+    stats.setdefault('skipped', 0)
+    # utf-8-sig: Windows PowerShell 5.1 writes a byte-order mark, which would hide the first event
+    with open(path, encoding='utf-8-sig', errors='replace') as f:
         for line in f:
+            if not line.strip():
+                continue
+            stats['lines'] += 1
             if (ev := parse_line(line, year)) is not None:
                 yield ev
+            else:
+                stats['skipped'] += 1
