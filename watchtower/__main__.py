@@ -29,10 +29,14 @@ def ingest(db, paths, rules_path, intel_path):
     files = [f for p in map(Path, paths) for f in (sorted(p.iterdir()) if p.is_dir() else [p]) if f.is_file()]
     if not files:
         sys.exit('no log files found')
-    events = [ev for f in files for ev in parsers.parse_file(f)]
+    stats = {}
+    events = [ev for f in files for ev in parsers.parse_file(f, stats=stats)]
     alerts = engine.Engine(engine.load_rules(rules_path), engine.load_iocs(intel_path)).run(events)
-    store.save(db, events, alerts)
-    print(f'{len(files)} files, {len(events)} events, {len(alerts)} alerts')
+    kept = store.save(db, events, alerts)
+    print(f'{len(files)} files, {len(events)} events, {len(alerts)} alerts'
+          + (f', triage kept on {kept}' if kept else ''))
+    if stats['skipped']:
+        print(f"{stats['skipped']} of {stats['lines']} lines were not in a format Watchtower reads; they were skipped")
     return alerts
 
 
