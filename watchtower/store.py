@@ -23,7 +23,10 @@ def connect(path):
 
 
 def save(db, events, alerts):
-    """Replace stored data with a fresh ingest (re-running ingest must not duplicate alerts)."""
+    """Replace stored data with a fresh ingest (re-running ingest must not duplicate alerts).
+    An analyst's status and note carry over to the same alert (same rule, entity and time). Returns how many."""
+    triage = {(r['rule_id'], r['entity'], r['ts']): (r['status'], r['note'])
+              for r in db.execute("SELECT rule_id, entity, ts, status, note FROM alerts WHERE status != 'new' OR note != ''")}
     with db:
         db.execute('DELETE FROM events')
         db.execute('DELETE FROM alerts')
@@ -34,6 +37,11 @@ def save(db, events, alerts):
                        'count, evidence) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                        [(a['rule_id'], a['title'], a['severity'], a['mitre'], a['tactic'], a['description'], a['ts'],
                          a['host'], a['entity'], a['count'], json.dumps(a['evidence'])) for a in alerts])
+        kept = 0
+        for (rule_id, entity, ts), (status, note) in triage.items():
+            kept += db.execute('UPDATE alerts SET status = ?, note = ? WHERE rule_id = ? AND entity IS ? AND ts = ?',
+                               (status, note, rule_id, entity, ts)).rowcount
+    return kept
 
 
 def _alert(row):
