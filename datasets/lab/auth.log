@@ -1,0 +1,166 @@
+Dec 23 22:28:34 web01 sshd[809]: error: kex_exchange_identification: Connection closed by remote host
+Dec 23 22:28:49 web01 sshd[828]: Invalid user admin from 203.0.113.66 port 51168
+Dec 23 22:28:49 web01 sshd[828]: Received disconnect from 203.0.113.66 port 51168:11: Bye Bye [preauth]
+Dec 23 22:28:49 web01 sshd[828]: Disconnected from invalid user admin 203.0.113.66 port 51168 [preauth]
+Dec 23 22:28:49 web01 sshd[834]: Invalid user admin from 203.0.113.66 port 51184
+Dec 23 22:28:49 web01 sshd[835]: Invalid user oracle from 203.0.113.66 port 51202
+Dec 23 22:28:49 web01 sshd[836]: Invalid user postgres from 203.0.113.66 port 51200
+Dec 23 22:28:49 web01 sshd[837]: Invalid user administrator from 203.0.113.66 port 51222
+Dec 23 22:28:49 web01 sshd[834]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:49 web01 sshd[834]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:49 web01 sshd[835]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:49 web01 sshd[835]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:49 web01 sshd[837]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:49 web01 sshd[837]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:49 web01 sshd[836]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:49 web01 sshd[836]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:52 web01 sshd[834]: Failed password for invalid user admin from 203.0.113.66 port 51184 ssh2
+Dec 23 22:28:52 web01 sshd[836]: Failed password for invalid user postgres from 203.0.113.66 port 51200 ssh2
+Dec 23 22:28:52 web01 sshd[835]: Failed password for invalid user oracle from 203.0.113.66 port 51202 ssh2
+Dec 23 22:28:52 web01 sshd[837]: Failed password for invalid user administrator from 203.0.113.66 port 51222 ssh2
+Dec 23 22:28:53 web01 sshd[835]: Received disconnect from 203.0.113.66 port 51202:11: Bye Bye [preauth]
+Dec 23 22:28:53 web01 sshd[835]: Disconnected from invalid user oracle 203.0.113.66 port 51202 [preauth]
+Dec 23 22:28:53 web01 sshd[842]: Invalid user ubuntu from 203.0.113.66 port 51232
+Dec 23 22:28:53 web01 sshd[842]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:53 web01 sshd[842]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:53 web01 sshd[834]: Received disconnect from 203.0.113.66 port 51184:11: Bye Bye [preauth]
+Dec 23 22:28:53 web01 sshd[834]: Disconnected from invalid user admin 203.0.113.66 port 51184 [preauth]
+Dec 23 22:28:53 web01 sshd[844]: Invalid user test from 203.0.113.66 port 51240
+Dec 23 22:28:53 web01 sshd[844]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:53 web01 sshd[844]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:54 web01 sshd[837]: Received disconnect from 203.0.113.66 port 51222:11: Bye Bye [preauth]
+Dec 23 22:28:54 web01 sshd[837]: Disconnected from invalid user administrator 203.0.113.66 port 51222 [preauth]
+Dec 23 22:28:54 web01 sshd[836]: Received disconnect from 203.0.113.66 port 51200:11: Bye Bye [preauth]
+Dec 23 22:28:54 web01 sshd[836]: Disconnected from invalid user postgres 203.0.113.66 port 51200 [preauth]
+Dec 23 22:28:54 web01 sshd[846]: Invalid user guest from 203.0.113.66 port 51244
+Dec 23 22:28:54 web01 sshd[846]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:54 web01 sshd[846]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:54 web01 sshd[848]: Invalid user deploy from 203.0.113.66 port 51260
+Dec 23 22:28:54 web01 sshd[848]: pam_unix(sshd:auth): check pass; user unknown
+Dec 23 22:28:54 web01 sshd[848]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66
+Dec 23 22:28:55 web01 sshd[842]: Failed password for invalid user ubuntu from 203.0.113.66 port 51232 ssh2
+Dec 23 22:28:56 web01 sshd[844]: Failed password for invalid user test from 203.0.113.66 port 51240 ssh2
+Dec 23 22:28:56 web01 sshd[846]: Failed password for invalid user guest from 203.0.113.66 port 51244 ssh2
+Dec 23 22:28:56 web01 sshd[848]: Failed password for invalid user deploy from 203.0.113.66 port 51260 ssh2
+Dec 23 22:28:56 web01 sshd[844]: Connection closed by invalid user test 203.0.113.66 port 51240 [preauth]
+Dec 23 22:28:56 web01 sshd[848]: Connection closed by invalid user deploy 203.0.113.66 port 51260 [preauth]
+Dec 23 22:28:57 web01 sshd[842]: Connection closed by invalid user ubuntu 203.0.113.66 port 51232 [preauth]
+Dec 23 22:28:57 web01 sshd[846]: Connection closed by invalid user guest 203.0.113.66 port 51244 [preauth]
+Dec 23 22:28:57 web01 sshd[854]: Received disconnect from 203.0.113.66 port 51274:11: Bye Bye [preauth]
+Dec 23 22:28:57 web01 sshd[854]: Disconnected from authenticating user webadmin 203.0.113.66 port 51274 [preauth]
+Dec 23 22:28:57 web01 sshd[860]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=webadmin
+Dec 23 22:28:58 web01 sshd[861]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=webadmin
+Dec 23 22:28:58 web01 sshd[862]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=webadmin
+Dec 23 22:28:58 web01 sshd[863]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=webadmin
+Dec 23 22:28:59 web01 sshd[862]: Failed password for webadmin from 203.0.113.66 port 51290 ssh2
+Dec 23 22:28:59 web01 sshd[863]: Failed password for webadmin from 203.0.113.66 port 51304 ssh2
+Dec 23 22:28:59 web01 sshd[860]: Failed password for webadmin from 203.0.113.66 port 51282 ssh2
+Dec 23 22:28:59 web01 sshd[861]: Failed password for webadmin from 203.0.113.66 port 51284 ssh2
+Dec 23 22:29:00 web01 sshd[862]: Failed password for webadmin from 203.0.113.66 port 51290 ssh2
+Dec 23 22:29:00 web01 sshd[863]: Failed password for webadmin from 203.0.113.66 port 51304 ssh2
+Dec 23 22:29:03 web01 sshd[860]: Failed password for webadmin from 203.0.113.66 port 51282 ssh2
+Dec 23 22:29:03 web01 sshd[861]: Failed password for webadmin from 203.0.113.66 port 51284 ssh2
+Dec 23 22:29:04 web01 sshd[862]: Failed password for webadmin from 203.0.113.66 port 51290 ssh2
+Dec 23 22:29:04 web01 sshd[863]: Failed password for webadmin from 203.0.113.66 port 51304 ssh2
+Dec 23 22:29:06 web01 sshd[860]: Failed password for webadmin from 203.0.113.66 port 51282 ssh2
+Dec 23 22:29:06 web01 sshd[861]: Failed password for webadmin from 203.0.113.66 port 51284 ssh2
+Dec 23 22:29:07 web01 sshd[862]: Failed password for webadmin from 203.0.113.66 port 51290 ssh2
+Dec 23 22:29:07 web01 sshd[863]: Failed password for webadmin from 203.0.113.66 port 51304 ssh2
+Dec 23 22:29:08 web01 sshd[860]: Failed password for webadmin from 203.0.113.66 port 51282 ssh2
+Dec 23 22:29:08 web01 sshd[861]: Failed password for webadmin from 203.0.113.66 port 51284 ssh2
+Dec 23 22:29:10 web01 sshd[862]: Failed password for webadmin from 203.0.113.66 port 51290 ssh2
+Dec 23 22:29:10 web01 sshd[863]: Failed password for webadmin from 203.0.113.66 port 51304 ssh2
+Dec 23 22:29:11 web01 sshd[860]: Failed password for webadmin from 203.0.113.66 port 51282 ssh2
+Dec 23 22:29:11 web01 sshd[861]: Failed password for webadmin from 203.0.113.66 port 51284 ssh2
+Dec 23 22:29:12 web01 sshd[861]: Accepted password for webadmin from 203.0.113.66 port 51284 ssh2
+Dec 23 22:29:12 web01 sshd[861]: pam_unix(sshd:session): session opened for user webadmin by (uid=0)
+Dec 23 22:29:12 web01 sshd[873]: Received disconnect from 203.0.113.66 port 44054:11: Bye Bye [preauth]
+Dec 23 22:29:12 web01 sshd[873]: Disconnected from authenticating user root 203.0.113.66 port 44054 [preauth]
+Dec 23 22:29:13 web01 sshd[913]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:13 web01 sshd[915]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:13 web01 sshd[914]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:13 web01 sshd[912]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:13 web01 sshd[862]: Failed password for webadmin from 203.0.113.66 port 51290 ssh2
+Dec 23 22:29:13 web01 sshd[863]: Failed password for webadmin from 203.0.113.66 port 51304 ssh2
+Dec 23 22:29:13 web01 sshd[861]: pam_unix(sshd:session): session closed for user webadmin
+Dec 23 22:29:14 web01 sshd[862]: error: maximum authentication attempts exceeded for webadmin from 203.0.113.66 port 51290 ssh2 [preauth]
+Dec 23 22:29:14 web01 sshd[862]: Disconnecting authenticating user webadmin 203.0.113.66 port 51290: Too many authentication failures [preauth]
+Dec 23 22:29:14 web01 sshd[862]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=webadmin
+Dec 23 22:29:14 web01 sshd[862]: PAM service(sshd) ignoring max retries; 6 > 3
+Dec 23 22:29:14 web01 sshd[863]: error: maximum authentication attempts exceeded for webadmin from 203.0.113.66 port 51304 ssh2 [preauth]
+Dec 23 22:29:14 web01 sshd[863]: Disconnecting authenticating user webadmin 203.0.113.66 port 51304: Too many authentication failures [preauth]
+Dec 23 22:29:14 web01 sshd[863]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=webadmin
+Dec 23 22:29:14 web01 sshd[863]: PAM service(sshd) ignoring max retries; 6 > 3
+Dec 23 22:29:15 web01 sshd[860]: Failed password for webadmin from 203.0.113.66 port 51282 ssh2
+Dec 23 22:29:15 web01 sshd[913]: Failed password for root from 203.0.113.66 port 44058 ssh2
+Dec 23 22:29:15 web01 sshd[915]: Failed password for root from 203.0.113.66 port 44080 ssh2
+Dec 23 22:29:15 web01 sshd[912]: Failed password for root from 203.0.113.66 port 44060 ssh2
+Dec 23 22:29:15 web01 sshd[914]: Failed password for root from 203.0.113.66 port 44062 ssh2
+Dec 23 22:29:15 web01 sshd[860]: error: maximum authentication attempts exceeded for webadmin from 203.0.113.66 port 51282 ssh2 [preauth]
+Dec 23 22:29:15 web01 sshd[860]: Disconnecting authenticating user webadmin 203.0.113.66 port 51282: Too many authentication failures [preauth]
+Dec 23 22:29:15 web01 sshd[860]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=webadmin
+Dec 23 22:29:15 web01 sshd[860]: PAM service(sshd) ignoring max retries; 6 > 3
+Dec 23 22:29:18 web01 sshd[913]: Failed password for root from 203.0.113.66 port 44058 ssh2
+Dec 23 22:29:18 web01 sshd[915]: Failed password for root from 203.0.113.66 port 44080 ssh2
+Dec 23 22:29:18 web01 sshd[914]: Failed password for root from 203.0.113.66 port 44062 ssh2
+Dec 23 22:29:18 web01 sshd[912]: Failed password for root from 203.0.113.66 port 44060 ssh2
+Dec 23 22:29:21 web01 sshd[913]: Failed password for root from 203.0.113.66 port 44058 ssh2
+Dec 23 22:29:21 web01 sshd[912]: Failed password for root from 203.0.113.66 port 44060 ssh2
+Dec 23 22:29:21 web01 sshd[914]: Failed password for root from 203.0.113.66 port 44062 ssh2
+Dec 23 22:29:21 web01 sshd[915]: Failed password for root from 203.0.113.66 port 44080 ssh2
+Dec 23 22:29:24 web01 sshd[913]: Failed password for root from 203.0.113.66 port 44058 ssh2
+Dec 23 22:29:24 web01 sshd[915]: Failed password for root from 203.0.113.66 port 44080 ssh2
+Dec 23 22:29:24 web01 sshd[914]: Failed password for root from 203.0.113.66 port 44062 ssh2
+Dec 23 22:29:24 web01 sshd[912]: Failed password for root from 203.0.113.66 port 44060 ssh2
+Dec 23 22:29:28 web01 sshd[913]: Failed password for root from 203.0.113.66 port 44058 ssh2
+Dec 23 22:29:28 web01 sshd[914]: Failed password for root from 203.0.113.66 port 44062 ssh2
+Dec 23 22:29:28 web01 sshd[915]: Failed password for root from 203.0.113.66 port 44080 ssh2
+Dec 23 22:29:28 web01 sshd[912]: Failed password for root from 203.0.113.66 port 44060 ssh2
+Dec 23 22:29:31 web01 sshd[913]: Failed password for root from 203.0.113.66 port 44058 ssh2
+Dec 23 22:29:31 web01 sshd[912]: Failed password for root from 203.0.113.66 port 44060 ssh2
+Dec 23 22:29:31 web01 sshd[914]: Failed password for root from 203.0.113.66 port 44062 ssh2
+Dec 23 22:29:31 web01 sshd[915]: Failed password for root from 203.0.113.66 port 44080 ssh2
+Dec 23 22:29:33 web01 sshd[913]: error: maximum authentication attempts exceeded for root from 203.0.113.66 port 44058 ssh2 [preauth]
+Dec 23 22:29:33 web01 sshd[913]: Disconnecting authenticating user root 203.0.113.66 port 44058: Too many authentication failures [preauth]
+Dec 23 22:29:33 web01 sshd[913]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:33 web01 sshd[913]: PAM service(sshd) ignoring max retries; 6 > 3
+Dec 23 22:29:33 web01 sshd[912]: error: maximum authentication attempts exceeded for root from 203.0.113.66 port 44060 ssh2 [preauth]
+Dec 23 22:29:33 web01 sshd[912]: Disconnecting authenticating user root 203.0.113.66 port 44060: Too many authentication failures [preauth]
+Dec 23 22:29:33 web01 sshd[912]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:33 web01 sshd[912]: PAM service(sshd) ignoring max retries; 6 > 3
+Dec 23 22:29:33 web01 sshd[914]: error: maximum authentication attempts exceeded for root from 203.0.113.66 port 44062 ssh2 [preauth]
+Dec 23 22:29:33 web01 sshd[915]: error: maximum authentication attempts exceeded for root from 203.0.113.66 port 44080 ssh2 [preauth]
+Dec 23 22:29:33 web01 sshd[915]: Disconnecting authenticating user root 203.0.113.66 port 44080: Too many authentication failures [preauth]
+Dec 23 22:29:33 web01 sshd[914]: Disconnecting authenticating user root 203.0.113.66 port 44062: Too many authentication failures [preauth]
+Dec 23 22:29:33 web01 sshd[914]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:33 web01 sshd[914]: PAM service(sshd) ignoring max retries; 6 > 3
+Dec 23 22:29:33 web01 sshd[915]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:29:33 web01 sshd[915]: PAM service(sshd) ignoring max retries; 6 > 3
+Dec 23 22:30:01 web01 sshd[958]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:30:01 web01 sshd[959]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:30:01 web01 sshd[962]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:30:01 web01 sshd[961]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.66  user=root
+Dec 23 22:30:04 web01 sshd[959]: Failed password for root from 203.0.113.66 port 53010 ssh2
+Dec 23 22:30:04 web01 sshd[958]: Failed password for root from 203.0.113.66 port 53008 ssh2
+Dec 23 22:30:04 web01 sshd[961]: Failed password for root from 203.0.113.66 port 53024 ssh2
+Dec 23 22:30:04 web01 sshd[962]: Failed password for root from 203.0.113.66 port 53036 ssh2
+Dec 23 22:30:05 web01 sshd[958]: Connection closed by authenticating user root 203.0.113.66 port 53008 [preauth]
+Dec 23 22:30:05 web01 sshd[959]: Connection closed by authenticating user root 203.0.113.66 port 53010 [preauth]
+Dec 23 22:30:05 web01 sshd[961]: Connection closed by authenticating user root 203.0.113.66 port 53024 [preauth]
+Dec 23 22:30:05 web01 sshd[962]: Connection closed by authenticating user root 203.0.113.66 port 53036 [preauth]
+Dec 23 22:30:05 web01 sshd[971]: Accepted keyboard-interactive/pam for webadmin from 203.0.113.66 port 53040 ssh2
+Dec 23 22:30:05 web01 sshd[971]: pam_unix(sshd:session): session opened for user webadmin by (uid=0)
+Dec 23 22:30:06 web01 sudo[1047]: webadmin : TTY=unknown ; PWD=/home/webadmin ; USER=root ; COMMAND=/bin/bash -c id
+Dec 23 22:30:06 web01 sudo[1047]: pam_unix(sudo:session): session opened for user root by (uid=0)
+Dec 23 22:30:06 web01 sudo[1047]: pam_unix(sudo:session): session closed for user root
+Dec 23 22:30:06 web01 sudo[1049]: webadmin : TTY=unknown ; PWD=/home/webadmin ; USER=root ; COMMAND=/usr/sbin/useradd -m -s /bin/bash sysupdate
+Dec 23 22:30:06 web01 sudo[1049]: pam_unix(sudo:session): session opened for user root by (uid=0)
+Dec 23 22:30:06 web01 useradd[1050]: new group: name=sysupdate, GID=1003
+Dec 23 22:30:06 web01 useradd[1050]: new user: name=sysupdate, UID=1002, GID=1003, home=/home/sysupdate, shell=/bin/bash, from=none
+Dec 23 22:30:06 web01 sudo[1049]: pam_unix(sudo:session): session closed for user root
+Dec 23 22:30:06 web01 sudo[1059]: webadmin : TTY=unknown ; PWD=/home/webadmin ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+Dec 23 22:30:06 web01 sudo[1059]: pam_unix(sudo:session): session opened for user root by (uid=0)
+Dec 23 22:30:06 web01 sudo[1059]: pam_unix(sudo:session): session closed for user root
+Dec 23 22:30:06 web01 sshd[1044]: Received disconnect from 203.0.113.66 port 53040:11: disconnected by user
+Dec 23 22:30:06 web01 sshd[1044]: Disconnected from user webadmin 203.0.113.66 port 53040
+Dec 23 22:30:06 web01 sshd[971]: pam_unix(sshd:session): session closed for user webadmin
