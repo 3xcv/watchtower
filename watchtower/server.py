@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import store
+from . import incidents, store
 
 DASHBOARD = Path(__file__).with_name('dashboard.html')
 STATIC = {'dashboard.css': 'text/css; charset=utf-8', 'dashboard.js': 'text/javascript; charset=utf-8'}
@@ -43,6 +43,8 @@ def make_handler(db):
                 return self._send(200, (Path(__file__).parent / 'static' / name).read_bytes(), STATIC[name])
             if url.path == '/api/summary':
                 return self._send(200, store.summary(db))
+            if url.path == '/api/incidents':
+                return self._send(200, incidents.build(store.alerts(db)))
             if url.path == '/api/alerts':
                 return self._send(200, store.alerts(db, q.get('severity'), q.get('status')))
             if m := ALERT_PATH.match(url.path):
