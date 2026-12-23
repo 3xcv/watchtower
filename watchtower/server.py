@@ -8,7 +8,17 @@ from urllib.parse import parse_qs, urlparse
 from . import store
 
 DASHBOARD = Path(__file__).with_name('dashboard.html')
+STATIC = {'dashboard.css': 'text/css; charset=utf-8', 'dashboard.js': 'text/javascript; charset=utf-8'}
 ALERT_PATH = re.compile(r'^/api/alerts/(\d+)$')
+# No inline script or style anywhere: injected markup in a log line could not run even if it reached the page.
+HEADERS = {
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
+                               "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store',
+}
 
 
 def make_handler(db):
@@ -18,8 +28,8 @@ def make_handler(db):
             self.send_response(code)
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(len(data)))
-            self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'")
+            for k, v in HEADERS.items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(data)
 
@@ -28,6 +38,9 @@ def make_handler(db):
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             if url.path == '/':
                 return self._send(200, DASHBOARD.read_bytes(), 'text/html; charset=utf-8')
+            if url.path.startswith('/static/') and url.path[8:] in STATIC:
+                name = url.path[8:]
+                return self._send(200, (Path(__file__).parent / 'static' / name).read_bytes(), STATIC[name])
             if url.path == '/api/summary':
                 return self._send(200, store.summary(db))
             if url.path == '/api/alerts':
