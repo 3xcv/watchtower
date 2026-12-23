@@ -23,6 +23,19 @@ def _event(ts, source, event, raw, **fields):
     return ev
 
 
+PRI = re.compile(r'^<\d{1,3}>')
+SYSLOG5424 = re.compile(r'^1 (?P<ts>\S+) (?P<host>\S+) (?P<prog>\S+) \S+ \S+ (?:-|(?:\[(?:[^\]\\]|\\.)*\])+) ?(?P<msg>.*)$')
+
+
+def parse_syslog5424(line):
+    """RFC 5424 (rsyslog's RSYSLOG_SyslogProtocol23Format, most network devices): full timestamp with zone."""
+    m = SYSLOG5424.match(line)
+    if not m:
+        return None
+    host = None if m['host'] == '-' else m['host']
+    return _syslog_body(win_time(m['ts']), host, m['prog'], m['msg'].lstrip('\ufeff'), line)
+
+
 def parse_syslog(line, year=None):
     m = SYSLOG.match(line)
     if not m:
@@ -36,7 +49,10 @@ def parse_syslog(line, year=None):
             ts = datetime.strptime(f"{now.year - 1} {stamp}", '%Y %b %d %H:%M:%S').replace(tzinfo=timezone.utc).timestamp()
     else:
         ts = datetime.strptime(f"{year} {stamp}", '%Y %b %d %H:%M:%S').replace(tzinfo=timezone.utc).timestamp()
-    host, prog, msg = m['host'], m['prog'], m['msg']
+    return _syslog_body(ts, m['host'], m['prog'], m['msg'], line)
+
+
+def _syslog_body(ts, host, prog, msg, line):
     if prog == 'sshd':
         if s := SSH_FAIL.search(msg):
             return _event(ts, 'linux', 'ssh_failed', line, host=host, src_ip=s['ip'], user=s['user'])
@@ -105,9 +121,12 @@ def parse_line(line, year=None):
     line = line.rstrip('\r\n')
     if not line.strip():
         return None
+    line = PRI.sub('', line)  # syslog received from the network starts with <priority>
     try:
         if line.lstrip().startswith('{'):
             return parse_windows(line)
+        if line.startswith('1 '):
+            return parse_syslog5424(line)
         return parse_access(line) or parse_syslog(line, year)
     except (ValueError, KeyError, TypeError):
         return None  # malformed line: skip it instead of aborting the whole ingest

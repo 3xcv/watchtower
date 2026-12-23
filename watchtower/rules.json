@@ -36,9 +36,9 @@
    "description": "User-Agent of a known attack tool.",
    "match": {"event": "http_request", "ua~": "sqlmap|nikto|nmap|gobuster|dirbuster|wpscan|masscan|zgrab|nuclei|ffuf|hydra"}, "suppress": 3600},
 
-  {"id": "WT-010", "title": "Web content discovery (404 flood)", "severity": "medium", "mitre": "T1595.003", "tactic": "Reconnaissance",
-   "description": "Many 404 responses for one source: directory or file brute forcing.",
-   "match": {"event": "http_request", "status": 404}, "group_by": "src_ip", "threshold": {"count": 20, "window": 60}},
+  {"id": "WT-010", "title": "Web content discovery (404/403 flood)", "severity": "medium", "mitre": "T1595.003", "tactic": "Reconnaissance",
+   "description": "Many 404 or 403 responses for one source: directory or file brute forcing.",
+   "match": {"event": "http_request", "status": [403, 404]}, "group_by": "src_ip", "threshold": {"count": 20, "window": 60}},
 
   {"id": "WT-011", "title": "Port scan", "severity": "medium", "mitre": "T1046", "tactic": "Discovery",
    "description": "One source hit many different ports that the firewall blocked.",
