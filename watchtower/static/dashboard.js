@@ -53,6 +53,24 @@ async function loadAlerts() {
   if (!rows.length) $('alerts').replaceChildren(el('tr', {}, el('td', { colSpan: 8, className: 'muted', textContent: 'No alerts match.' })));
 }
 
+async function loadIncidents() {
+  const rows = await api('/api/incidents');
+  $('incidents').replaceChildren(...rows.map(inc => el('div', { className: 'incident' },
+    el('div', { className: 'inc-head' },
+      el('span', { className: 'sev ' + inc.severity, textContent: inc.severity }),
+      el('b', { textContent: `#${inc.id} ${inc.title}` }),
+      el('span', { className: 'muted mono', textContent: `${fmt(inc.first)} to ${fmt(inc.last).slice(11)} UTC · score ${inc.score} · ${inc.open} open` })),
+    el('div', { className: 'chain' }, ...inc.tactics.map(t => el('span', { className: 'tactic', textContent: t }))),
+    el('div', { className: 'muted', textContent:
+      `attacker IPs: ${inc.src_ips.join(', ') || '-'} · accounts: ${inc.users.join(', ') || '-'} · hosts: ${inc.hosts.join(', ') || '-'}` }),
+    el('div', { className: 'inc-alerts' }, ...inc.alerts.map(a => {
+      const b = el('button', { className: 'chip', textContent: `#${a.id} ${a.title}`, title: `${a.severity} · ${a.tactic} · ${fmt(a.ts)}` });
+      b.onclick = () => openAlert(a.id);
+      return b;
+    })))));
+  if (!rows.length) $('incidents').replaceChildren(el('p', { className: 'muted', textContent: 'No incidents.' }));
+}
+
 async function openAlert(id) {
   const a = current = await api('/api/alerts/' + id);
   $('d-title').textContent = `#${a.id} ${a.title}`;
@@ -74,5 +92,6 @@ $('d-save').onclick = async () => {
 };
 $('d-close').onclick = () => $('detail').close();
 $('f-sev').onchange = $('f-status').onchange = loadAlerts;
-const refresh = () => Promise.all([loadSummary(), loadAlerts()]).catch(e => alert(e.message));
+const refresh = () => Promise.all([loadSummary(), loadIncidents(), loadAlerts()]).catch(e => console.error(e));
 refresh();
+setInterval(refresh, 10000);  // follow and syslog modes add alerts while the page is open

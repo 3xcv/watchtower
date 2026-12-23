@@ -43,3 +43,12 @@
   .actions { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
   .actions textarea { flex: 1; min-height: 60px; }
   a { color: var(--low); }
+.incident { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 6px; }
+.incident:first-child { border-top: 0; padding-top: 0; }
+.inc-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.chain { display: flex; flex-wrap: wrap; gap: 4px; }
+.tactic { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; }
+.tactic + .tactic::before { content: "\2192\00a0"; color: var(--muted); }
+.inc-alerts { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 12px; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 3px 8px; cursor: pointer; }
+.chip:hover, .chip:focus-visible { border-color: var(--muted); }
