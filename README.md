@@ -22,6 +22,8 @@
 
 ---
 
+<p align="center"><img src="docs/demo.gif" alt="Watchtower ingesting the real lab attack and grouping 10 alerts into one incident" width="100%"/></p>
+
 Watchtower ingests logs from Linux servers, web servers, firewalls and Windows hosts, normalizes them into one
 event format, runs detection rules mapped to **MITRE ATT&CK**, and gives a SOC analyst a dashboard to triage the
 alerts, plus a Markdown incident report.
