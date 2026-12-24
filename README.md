@@ -1,9 +1,26 @@
-# Watchtower: a lightweight SIEM for log-based threat detection
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,100:00d4ff&height=180&section=header&text=Watchtower&fontSize=56&fontColor=ffffff&fontAlignY=34&desc=a%20lightweight%20SIEM%20for%20log-based%20threat%20detection&descAlignY=56&descSize=17" alt="Watchtower: a lightweight SIEM for log-based threat detection" width="100%"/>
+</p>
 
-[![tests](https://github.com/3xcv/watchtower/actions/workflows/tests.yml/badge.svg)](https://github.com/3xcv/watchtower/actions/workflows/tests.yml)
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
-![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![License: MIT](https://img.shields.io/badge/license-MIT-yellow)
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=19&pause=1200&color=00D4FF&center=true&vCenter=true&width=640&lines=19%20ATT%26CK-mapped%20detections;Alerts%20grouped%20into%20incidents;Tested%20on%20a%20real%20lab%20attack;Live%20tail%20-F%20and%20syslog" alt="19 ATT&CK-mapped detections · Alerts grouped into incidents · Tested on a real lab attack · Live tail -F and syslog"/>
+</p>
+
+<p align="center">
+  <a href="https://github.com/3xcv/watchtower/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/3xcv/watchtower/tests.yml?branch=main&style=for-the-badge&label=tests&labelColor=0d1117" alt="tests"/></a>
+  <a href="https://github.com/3xcv/watchtower/releases/latest"><img src="https://img.shields.io/github/v/release/3xcv/watchtower?style=for-the-badge&labelColor=0d1117&color=00d4ff" alt="latest release"/></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&labelColor=0d1117" alt="Python: 3.10+"/>
+  <img src="https://img.shields.io/badge/Dependencies-none-2ea44f?style=for-the-badge&labelColor=0d1117" alt="Dependencies: none"/>
+  <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge&labelColor=0d1117" alt="License: MIT"/>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/ATT%26CK-19%20rules-C8102E?style=for-the-badge&labelColor=0d1117" alt="ATT&CK: 19 rules"/>
+  <img src="https://img.shields.io/badge/SQLite-storage-003B57?style=for-the-badge&labelColor=0d1117" alt="SQLite: storage"/>
+</p>
+
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="#real-attack-data">Real attack data</a> · <a href="#supported-log-sources">Supported log sources</a> · <a href="#detection-coverage">Detection coverage</a> · <a href="#writing-a-rule">Writing a rule</a> · <a href="#the-demo-attack-story">The demo attack story</a></p>
+
+---
 
 Watchtower ingests logs from Linux servers, web servers, firewalls and Windows hosts, normalizes them into one
 event format, runs detection rules mapped to **MITRE ATT&CK**, and gives a SOC analyst a dashboard to triage the
